@@ -33,6 +33,11 @@ export default tseslint.config(
       '@typescript-eslint/no-extraneous-class': 'off',
     },
   },
+  {
+    // Test helpers rely on inferred types to expose their mocks.
+    files: ['tests/**/*.ts'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
+  },
   layer('abstractions', ['domain', 'games', 'infrastructure', 'application']),
   layer('domain', ['games', 'infrastructure', 'application']),
   layer('games', ['infrastructure', 'application']),
