@@ -2,7 +2,27 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Commands
+## Codebases
+
+The repo holds two implementations of the same arcade: the C# desktop app in `Source/` and the TypeScript web app in `Web/`. Work in the one the task is about.
+
+## Web commands
+
+Run from `Web/` (Node 22+, Vite, Vitest, Playwright).
+
+```bash
+npm ci                                 # Install
+npm run dev                            # Run the game locally
+npm run lint                           # Lint, including layer dependency rules
+npm test                               # Unit tests
+npx vitest run -t "test name"          # Single unit test
+npm run e2e                            # Playwright tests (builds first)
+npm run verify                         # Everything above; run after every web change
+```
+
+While developing web changes, verify them in a real browser with Playwright. See "Verifying Web Changes" in `artifacts/standards.md`.
+
+## C# commands
 
 All paths are relative to the repo root. The solution is `Source/SoundArcade.slnx` (.NET 8, xUnit, central package versions in `Source/Directory.Packages.props`).
 
@@ -21,7 +41,7 @@ dotnet test Source/Tests/Tests.csproj --filter "FullyQualifiedName~RiverRunSessi
 dotnet run --project Source/Application/Application.csproj
 ```
 
-Always build and run tests after every code change.
+Always build and run tests after every code change. The C# app targets Windows.
 
 ## Project Vision
 
@@ -46,7 +66,11 @@ Every layer may depend on `Abstractions` (Domain references it directly, so `Dom
 - **`Source/Application`** — executable host and composition root (`Program.cs`), `ArcadeShell` game loop, scene factory, menu scenes, DI registration.
 - **`Source/Tests`** — xUnit tests. Domain logic must be unit tested; infrastructure may be untested.
 
+The web app mirrors these layers as folders under `Web/src`: `abstractions`, `domain`, `games/{game}` (for `Domain.{Game}`), `infrastructure` (browser implementations of the PAL) and `application`. ESLint enforces the dependency direction.
+
 ### Key patterns
+
+The type names below are the C# ones; the web app uses the same names and patterns, with plain constructor wiring instead of a DI container.
 
 - **Mini-game registration**: each game implements `IGame` and registers via a DI extension (e.g. `services.AddRiverRun()` in `ServiceCollectionExtensions`); `GameRegistry` catalogs them and the shell drives them through scenes.
 - **Domain event pattern**: gameplay sessions (e.g. `RiverRunSession`) do not call `IAudio`/`ITts` directly. Domain methods return `IReadOnlyList<RunEvent>` (`PlaySoundEvent`, `StopSoundEvent`, `TextToSpeechEvent`), which the game coordinator (`Domain.RiverRun/Game/Game.cs`) translates into PAL calls. Keep new audio/TTS feedback in this event style — the session stays pure and unit-testable by asserting on returned events.
