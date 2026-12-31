@@ -99,6 +99,27 @@ describe('RiverRunSession movement', () => {
   });
 });
 
+describe('RiverRunSession lane change sound', () => {
+  it('is heard on the side of the lane entered', () => {
+    const session = startSession();
+    const heardOffset = (command: RunCommand) => {
+      const sound = findSound(session.handleCommand(command), SoundId.LaneChange);
+      return (sound?.position?.x ?? NaN) - session.player.position.x;
+    };
+
+    expect(heardOffset(RunCommand.MoveLeft)).toBe(LaneX.Left);
+    expect(heardOffset(RunCommand.MoveRight)).toBe(LaneX.Center);
+    expect(heardOffset(RunCommand.MoveRight)).toBe(LaneX.Right);
+  });
+
+  it('is silent when already on the outer lane', () => {
+    const session = startSession();
+    session.handleCommand(RunCommand.MoveLeft);
+
+    expect(session.handleCommand(RunCommand.MoveLeft)).toEqual([]);
+  });
+});
+
 describe('RiverRunSession lifecycle', () => {
   it('is over until started', () => {
     expect(new RiverRunSession(new Theme()).state).toBe(SessionState.GameOver);

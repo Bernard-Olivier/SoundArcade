@@ -5,7 +5,6 @@ const COMMANDS: readonly (readonly [Input, RunCommand])[] = [
   [Input.Left, RunCommand.MoveLeft],
   [Input.Right, RunCommand.MoveRight],
   [Input.Back, RunCommand.TogglePause],
-  [Input.Enter, RunCommand.Restart],
 ];
 
 /** Translates inputs into run commands. */

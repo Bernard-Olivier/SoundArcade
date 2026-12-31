@@ -20,6 +20,7 @@ export enum SoundId {
   RewardNoise = 'reward_noise',
   Collision = 'collision',
   Reward = 'reward',
+  LaneChange = 'lane_change',
 }
 
 /** Spoken text. */
@@ -41,6 +42,7 @@ export const Volume = {
   ApproachNoiseMin: 0.01,
   RiverAmbient: 0.005,
   PickupCollected: 0.9,
+  LaneChange: 0.4,
 } as const;
 
 /** Per-asset gain for recorded sounds. */
@@ -64,4 +66,5 @@ export const SoundProfiles = {
   Collision: new SoundProfile(Waveform.Sawtooth, 110, 0.3),
   RewardNoise: new SoundProfile(Waveform.Sine, 660, 0.15),
   Reward: new SoundProfile(Waveform.Sine, 880, 0.3),
+  LaneChange: new SoundProfile(Waveform.Triangle, 440, 0.08),
 } as const;

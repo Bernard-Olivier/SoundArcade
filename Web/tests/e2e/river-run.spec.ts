@@ -18,6 +18,7 @@ test('without any graphics, a player who never moves hears each obstacle approac
   await player.wait(45);
 
   const speech = await player.takeSpeech();
+  expect(speech.pop()).toBe('Restart');
   expect(speech.slice(0, -1)).toEqual(['Hit. 2 lives left', 'Hit. 1 lives left', 'Hit. 0 lives left']);
   expect(speech.at(-1)).toMatch(/^Game over\. Final score \d+$/);
   const cues = approachCues(await player.takeSounds());
@@ -30,6 +31,16 @@ test('without any graphics, a player who never moves hears each obstacle approac
   await player.expectSpeech(['Run started']);
 });
 
+test('escape leaves a finished run for the main menu', async ({ page }) => {
+  const player = await Player.open(page, { random: CENTER_LANE, withoutGraphics: true });
+  await player.startRun();
+  await player.wait(45);
+  expect((await player.takeSpeech()).at(-1)).toBe('Restart');
+
+  await player.press('Escape');
+  await player.expectSpeech(['Sound Arcade', 'Play']);
+});
+
 test('obstacles are heard on the side they are on, and changing lanes centers them', async ({ page }) => {
   const player = await Player.open(page, { random: LEFT_LANE, withoutGraphics: true });
   await player.startRun();
@@ -40,7 +51,9 @@ test('obstacles are heard on the side they are on, and changing lanes centers th
   expect(heardFromCenter.every((cue) => cue.left > 0 && cue.right === 0)).toBe(true);
 
   await player.press('ArrowLeft');
-  await player.takeSounds();
+  const [laneChange] = (await player.takeSounds()).filter((sound) => sound.duration < 0.1);
+  expect(laneChange?.left).toBeGreaterThan(0);
+  expect(laneChange?.right).toBe(0);
   await player.wait(1);
   const heardFromLeft = approachCues(await player.takeSounds());
   expect(heardFromLeft.length).toBeGreaterThan(0);

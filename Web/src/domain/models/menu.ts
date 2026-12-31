@@ -33,11 +33,22 @@ export class Menu {
     this.announce();
   }
 
+  /** Selects the first item, announcing it after anything already being said, such as why the menu opened. */
+  public queueFirstItem(): void {
+    this.selectedIndex = 0;
+    this.queueSelectedItem();
+  }
+
+  /** Announces the selected item after anything already being said. */
+  public queueSelectedItem(): void {
+    this.tts.speakAsync(this.selectedItem.spokenText);
+  }
+
   /** Announces the menu title and the selected item. */
   public announce(): void {
     this.tts.stop();
     this.tts.speakAsync(this.title);
-    this.tts.speakAsync(this.selectedItem.spokenText);
+    this.queueSelectedItem();
   }
 
   /** Handles navigation and presses for one frame. */
@@ -48,7 +59,7 @@ export class Menu {
     if (movedUp || movedDown) {
       this.selectedIndex = wrapIndex(this.selectedIndex + Number(movedDown) - Number(movedUp), this.items.length);
       this.tts.stop();
-      this.tts.speakAsync(this.selectedItem.spokenText);
+      this.queueSelectedItem();
     }
 
     if (this.input.inputPressed(Input.Enter)) {

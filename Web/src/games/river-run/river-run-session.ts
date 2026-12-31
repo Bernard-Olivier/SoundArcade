@@ -189,14 +189,30 @@ export class RiverRunSession {
         this.currentState = SessionState.Paused;
         return [speak(Speech.Paused)];
       case RunCommand.MoveLeft:
-        this.currentPlayer.moveLeft();
-        return [];
+        return this.changeLane(() => {
+          this.currentPlayer.moveLeft();
+        });
       case RunCommand.MoveRight:
-        this.currentPlayer.moveRight();
-        return [];
+        return this.changeLane(() => {
+          this.currentPlayer.moveRight();
+        });
       case RunCommand.Restart:
         return [];
     }
+  }
+
+  /** Sounds only when the lane changes, so silence tells the player they are already on the outer lane. */
+  private changeLane(move: () => void): readonly RunEvent[] {
+    const previousX = this.currentPlayer.position.x;
+    move();
+    const { x, z } = this.currentPlayer.position;
+
+    if (x === previousX) {
+      return [];
+    }
+
+    // Offset from the player by the lane's own position: heard left, centered or right to match the lane entered.
+    return [playSound(SoundId.LaneChange, new Vector3(x + x, GROUND_Y, z), Volume.LaneChange)];
   }
 
   private scoreElapsedTime(deltaTimeSeconds: number, events: RunEvent[]): void {

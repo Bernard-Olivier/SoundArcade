@@ -59,7 +59,7 @@ describe('Player', () => {
 describe('PlayerController', () => {
   it('returns commands for pressed inputs', () => {
     const input = new MockInput();
-    for (const pressed of [Input.Left, Input.Right, Input.Back, Input.Enter]) {
+    for (const pressed of [Input.Left, Input.Right, Input.Back]) {
       input.press(pressed);
     }
 
@@ -67,7 +67,6 @@ describe('PlayerController', () => {
       RunCommand.MoveLeft,
       RunCommand.MoveRight,
       RunCommand.TogglePause,
-      RunCommand.Restart,
     ]);
   });
 

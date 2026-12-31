@@ -115,19 +115,49 @@ describe('RiverRunScene', () => {
     expect(renderer.screenTexts).toEqual(['Score: 0', 'Lives: 3']);
   });
 
-  it('plays to game over when the player never moves, then restarts on enter', () => {
-    const { frame, scene, tts } = enterScene();
+  describe('at game over', () => {
+    /** Runs until the player, who never moves, has lost every life. */
+    function reachGameOver() {
+      const arcade = enterScene();
 
-    for (let index = 0; index < 5000 && !tts.lastSpokenText?.startsWith('Game over'); index++) {
-      frame();
+      for (let index = 0; index < 5000 && arcade.tts.lastSpokenText !== 'Restart'; index++) {
+        arcade.frame();
+      }
+
+      return arcade;
     }
 
-    expect(tts.lastSpokenText).toMatch(/^Game over\. Final score \d+$/);
-    tts.stop();
-    scene.onResume();
-    expect(tts.spoken).toEqual([expect.stringMatching(/^Game over/)]);
+    it('offers a restart after announcing the score', () => {
+      const { frame, renderer, scene, tts } = reachGameOver();
 
-    frame(Input.Enter);
-    expect(tts.lastSpokenText).toBe('Run started');
+      expect(tts.spoken.slice(-2)).toEqual([expect.stringMatching(/^Game over\. Final score \d+$/), 'Restart']);
+      scene.render();
+      expect(renderer.screenTexts).toContain('Game Over');
+
+      frame(Input.Enter);
+      expect(tts.spoken).toEqual(['Run started']);
+    });
+
+    it.each([
+      ['the main menu item', [Input.Down, Input.Enter]],
+      ['back', [Input.Back]],
+    ])('leaves for the main menu through %s', (_, inputs) => {
+      const { frame, requestedScenes } = reachGameOver();
+
+      for (const input of inputs) {
+        frame(input);
+      }
+
+      expect(requestedScenes.at(-1)).toBe(SceneType.MainMenu);
+    });
+
+    it('repeats the score and selected item when the player returns', () => {
+      const { frame, scene, tts } = reachGameOver();
+      frame(Input.Down);
+
+      scene.onResume();
+
+      expect(tts.spoken).toEqual([expect.stringMatching(/^Game over/), 'Main Menu']);
+    });
   });
 });
