@@ -92,6 +92,7 @@ export class ThreeRenderer implements IRenderer {
   private readonly scene = new Scene();
   private readonly camera: OrthographicCamera;
   private readonly webGl: WebGLRenderer | undefined;
+  private pixelRatio = 0;
   private readonly boxes: ObjectPool<Mesh<BoxGeometry, Material>>;
   private readonly spheres: ObjectPool<Mesh<SphereGeometry, Material>>;
   private readonly lines: ObjectPool<Line<BufferGeometry, Material>>;
@@ -106,11 +107,8 @@ export class ThreeRenderer implements IRenderer {
     sceneCanvas: HTMLCanvasElement,
     private readonly overlay: CanvasRenderingContext2D,
   ) {
-    const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-    overlay.canvas.width = SCREEN_WIDTH * pixelRatio;
-    overlay.canvas.height = SCREEN_HEIGHT * pixelRatio;
-    overlay.scale(pixelRatio, pixelRatio);
-    this.webGl = createWebGlRenderer(sceneCanvas, pixelRatio);
+    this.webGl = createWebGlRenderer(sceneCanvas);
+    this.updatePixelRatio();
 
     const halfHeight = VIEW_HEIGHT / 2;
     const halfWidth = (halfHeight * SCREEN_WIDTH) / SCREEN_HEIGHT;
@@ -136,6 +134,7 @@ export class ThreeRenderer implements IRenderer {
   }
 
   public clear(color: Color): void {
+    this.updatePixelRatio();
     this.boxes.releaseAll();
     this.spheres.releaseAll();
     this.lines.releaseAll();
@@ -197,6 +196,23 @@ export class ThreeRenderer implements IRenderer {
     this.camera.lookAt(DEFAULT_CAMERA_TARGET);
   }
 
+  /** Keeps text and shapes sharp when the player zooms the page or moves it to another display. */
+  private updatePixelRatio(): void {
+    const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
+
+    if (pixelRatio === this.pixelRatio) {
+      return;
+    }
+
+    this.pixelRatio = pixelRatio;
+    this.webGl?.setPixelRatio(pixelRatio);
+    this.webGl?.setSize(SCREEN_WIDTH, SCREEN_HEIGHT, false);
+    // Resizing a canvas also resets its transform.
+    this.overlay.canvas.width = SCREEN_WIDTH * pixelRatio;
+    this.overlay.canvas.height = SCREEN_HEIGHT * pixelRatio;
+    this.overlay.scale(pixelRatio, pixelRatio);
+  }
+
   private drawOverlayText(
     x: number,
     y: number,
@@ -215,12 +231,9 @@ export class ThreeRenderer implements IRenderer {
 }
 
 /** Creates the WebGL renderer, or nothing when WebGL is unavailable: the game is fully playable without visuals. */
-function createWebGlRenderer(canvas: HTMLCanvasElement, pixelRatio: number): WebGLRenderer | undefined {
+function createWebGlRenderer(canvas: HTMLCanvasElement): WebGLRenderer | undefined {
   try {
-    const webGl = new WebGLRenderer({ canvas, antialias: true });
-    webGl.setPixelRatio(pixelRatio);
-    webGl.setSize(SCREEN_WIDTH, SCREEN_HEIGHT, false);
-    return webGl;
+    return new WebGLRenderer({ canvas, antialias: true });
   } catch (error) {
     console.warn('3D graphics are unavailable; continuing without them.', error);
     return undefined;

@@ -79,6 +79,16 @@ test.describe('screen reader output', () => {
     await player.expectSpeech([]);
   });
 
+  test('takes over when the browser has no working voice', async ({ page }) => {
+    // Headless Chromium has no voices, so the unmodified speech synthesis fails for real.
+    await page.goto('/');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator('[aria-live] p').first()).toContainText('Play');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('[aria-live] p').last()).toHaveText('Settings');
+  });
+
   test('is remembered after a reload', async ({ page }) => {
     const player = await Player.open(page);
     await player.start();

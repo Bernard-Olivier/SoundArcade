@@ -4,8 +4,8 @@ import type { ISpeechChannel } from './speech-channel';
 const BATCH_MILLISECONDS = 50;
 const SENTENCE_SEPARATOR = '. ';
 
-/** Older announcements are removed so the page does not grow during a long run. */
-const MAX_ANNOUNCEMENTS = 5;
+/** Announcements are removed once read, so they are not found later when browsing the page. */
+const ANNOUNCEMENT_LIFETIME_MILLISECONDS = 5000;
 
 /** Hands text to the player's screen reader through ARIA live regions. */
 export class ScreenReader implements ISpeechChannel {
@@ -14,6 +14,7 @@ export class ScreenReader implements ISpeechChannel {
   private interruptNext = false;
 
   /**
+   * The regions must not be atomic, or every announcement would repeat the ones still on the page.
    * @param politeRegion Live region whose announcements wait for current speech to finish.
    * @param assertiveRegion Live region whose announcements interrupt current speech.
    */
@@ -47,9 +48,9 @@ export class ScreenReader implements ISpeechChannel {
     announcement.textContent = this.pendingTexts.join(SENTENCE_SEPARATOR);
     region.append(announcement);
 
-    while (region.childElementCount > MAX_ANNOUNCEMENTS) {
-      region.firstElementChild?.remove();
-    }
+    setTimeout(() => {
+      announcement.remove();
+    }, ANNOUNCEMENT_LIFETIME_MILLISECONDS);
 
     this.batchTimer = undefined;
     this.pendingTexts = [];

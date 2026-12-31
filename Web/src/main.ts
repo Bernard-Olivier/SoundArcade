@@ -34,16 +34,24 @@ function createShell(): ArcadeShell {
   }
 
   const audioContext = new AudioContext();
+  const screenReader = new ScreenReader(
+    findElement('polite-speech', HTMLElement),
+    findElement('assertive-speech', HTMLElement),
+  );
+  const gameVoice =
+    'speechSynthesis' in window
+      ? new GameVoice(window.speechSynthesis, (text) => {
+          tts.handleGameVoiceFailure(text);
+        })
+      : undefined;
+  const tts = new SwitchableTts(gameVoice, screenReader);
   const createdShell = new ArcadeShell(
     {
       audio: new WebAudio(audioContext),
       input: new KeyboardInput(gameElement),
       renderer: new ThreeRenderer(findElement('scene-canvas', HTMLCanvasElement), overlay),
       settingsStore: new LocalStorageSettingsStore(),
-      tts: new SwitchableTts(
-        'speechSynthesis' in window ? new GameVoice(window.speechSynthesis) : undefined,
-        new ScreenReader(findElement('polite-speech', HTMLElement), findElement('assertive-speech', HTMLElement)),
-      ),
+      tts,
     },
     new AnimationFrameLoop(),
     [new RiverRunGame()],
@@ -58,8 +66,11 @@ function createShell(): ArcadeShell {
   gameElement.addEventListener('blur', () => {
     createdShell.suspend();
   });
+  // Browsers can interrupt audio, for example during a call. Any key press brings it back.
+  gameElement.addEventListener('keydown', () => {
+    void audioContext.resume();
+  });
   gameElement.addEventListener('focus', () => {
-    // Some browsers interrupt audio while the page is in the background.
     void audioContext.resume();
     createdShell.resume();
   });

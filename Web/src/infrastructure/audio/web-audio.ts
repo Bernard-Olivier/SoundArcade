@@ -30,7 +30,7 @@ export class WebAudio implements IAudio {
   private listenerPosition = Vector3.zero;
 
   /** @param context Context created or resumed in response to a user gesture, as browsers require. */
-  public constructor(private readonly context: BaseAudioContext) {
+  public constructor(private readonly context: AudioContext) {
     this.masterGain = context.createGain();
     this.masterGain.connect(context.destination);
   }
@@ -118,7 +118,8 @@ export class WebAudio implements IAudio {
       throw new Error(`Sound '${soundId}' is not registered.`);
     }
 
-    if (sound.buffer === undefined) {
+    // A stopped context would hold sounds back and play them all at once, at outdated positions, when it resumes.
+    if (sound.buffer === undefined || this.context.state !== 'running') {
       return;
     }
 
