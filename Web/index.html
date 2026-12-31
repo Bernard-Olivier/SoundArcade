@@ -10,12 +10,17 @@
   <body>
     <main id="start-screen">
       <h1>Sound Arcade</h1>
-      <p>Arcade games you play by ear. Headphones are recommended.</p>
-      <p>Use the arrow keys to move and choose, Enter to select, and Escape to go back or pause.</p>
-      <p>
-        The game speaks with its own voice. To use your screen reader instead, open Settings and change Speech Output.
-      </p>
-      <button id="start-button" type="button" autofocus>Start</button>
+      <div id="instructions">
+        <p>Arcade games you play by ear. Headphones are recommended.</p>
+        <p>Use the arrow keys to move and choose, Enter to select, and Escape to go back or pause.</p>
+        <p>
+          The game speaks with its own voice. To use your screen reader instead, open Settings and change Speech Output.
+        </p>
+      </div>
+      <!-- Enabled and focused once the game has loaded. -->
+      <button id="start-button" type="button" aria-describedby="instructions" disabled>Start</button>
+      <p id="start-error" role="alert"></p>
+      <noscript><p>Sound Arcade needs JavaScript. Turn it on and reload the page.</p></noscript>
     </main>
 
     <div id="game" role="application" aria-label="Sound Arcade" tabindex="0" hidden>

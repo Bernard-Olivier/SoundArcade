@@ -14,16 +14,41 @@ const startScreen = findElement('start-screen', HTMLElement);
 const startButton = findElement('start-button', HTMLButtonElement);
 const gameElement = findElement('game', HTMLElement);
 
+const startError = findElement('start-error', HTMLElement);
+const START_ERROR_TEXT = 'Sound Arcade could not start. Reload the page, or try another browser.';
+
 let shell: ArcadeShell | undefined;
 
 startButton.addEventListener('click', () => {
-  // Browsers only allow sound after a user gesture, so nothing is created before this point.
-  shell ??= createShell();
-  startScreen.hidden = true;
-  gameElement.hidden = false;
-  gameElement.focus();
-  shell.start();
+  startError.textContent = '';
+
+  try {
+    // Browsers only allow sound after a user gesture, so nothing is created before this point.
+    shell ??= createShell();
+    startScreen.hidden = true;
+    gameElement.hidden = false;
+    gameElement.focus();
+    shell.start();
+  } catch (error) {
+    console.error(error);
+    showStartScreen();
+    startError.textContent = START_ERROR_TEXT;
+  }
 });
+startButton.addEventListener('keydown', (event) => {
+  // Still holding Enter from choosing Exit must not start the arcade again.
+  if (event.repeat) {
+    event.preventDefault();
+  }
+});
+startButton.disabled = false;
+startButton.focus();
+
+function showStartScreen(): void {
+  gameElement.hidden = true;
+  startScreen.hidden = false;
+  startButton.focus();
+}
 
 /** Composition root: wires the browser platform to the arcade. */
 function createShell(): ArcadeShell {
@@ -55,11 +80,7 @@ function createShell(): ArcadeShell {
     },
     new AnimationFrameLoop(),
     [new RiverRunGame()],
-    () => {
-      gameElement.hidden = true;
-      startScreen.hidden = false;
-      startButton.focus();
-    },
+    showStartScreen,
   );
 
   // The game element loses focus when the player tabs away, switches tabs or leaves the window.
@@ -70,10 +91,20 @@ function createShell(): ArcadeShell {
   gameElement.addEventListener('keydown', () => {
     void audioContext.resume();
   });
-  gameElement.addEventListener('focus', () => {
+  gameElement.addEventListener('focus', returnToGame);
+  // A screen lock or covered window can hide the page without moving focus.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      createdShell.suspend();
+    } else if (document.activeElement === gameElement) {
+      returnToGame();
+    }
+  });
+
+  function returnToGame(): void {
     void audioContext.resume();
     createdShell.resume();
-  });
+  }
 
   return createdShell;
 }

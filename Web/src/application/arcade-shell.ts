@@ -49,8 +49,10 @@ export class ArcadeShell {
 
   /** Call when the player leaves the game, for example by switching to another tab. */
   public suspend(): void {
-    this.isSuspended = true;
-    this.sceneManager.suspend();
+    if (!this.isSuspended) {
+      this.isSuspended = true;
+      this.sceneManager.suspend();
+    }
   }
 
   /** Call when the player returns to the game. */

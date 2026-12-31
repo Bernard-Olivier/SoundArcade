@@ -53,7 +53,7 @@ test('escape pauses the run in silence and resumes it', async ({ page }) => {
   await player.wait(15);
 
   await player.press('Escape');
-  await player.expectSpeech(['Paused', 'Pause Menu', 'Resume']);
+  await player.expectSpeech(['Pause Menu', 'Resume']);
   await player.takeSounds();
   await player.wait(20);
   expect(await player.takeSounds()).toEqual([]);
@@ -69,13 +69,28 @@ test('leaving the game pauses the run, and returning says so', async ({ page }) 
   await player.startRun();
 
   await page.keyboard.press('Tab');
-  await player.expectSpeech(['Paused', 'Pause Menu', 'Resume']);
+  await player.expectSpeech(['Pause Menu', 'Resume']);
 
   await page.getByRole('application').focus();
   await player.expectSpeech(['Pause Menu', 'Resume']);
 
   await player.press('ArrowDown', 'Enter');
   await player.expectSpeech(['Main Menu', 'Sound Arcade', 'Play']);
+});
+
+test('hiding the page without moving focus also pauses the run', async ({ page }) => {
+  const player = await Player.open(page, { random: CENTER_LANE });
+  await player.startRun();
+  const setHidden = (hidden: boolean): Promise<void> =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  await setHidden(true);
+  await player.expectSpeech(['Pause Menu', 'Resume']);
+  await setHidden(false);
+  await player.expectSpeech(['Pause Menu', 'Resume']);
 });
 
 test('the recorded river sound loads', async ({ page }) => {

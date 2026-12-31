@@ -23,6 +23,46 @@ test('exiting returns to the start screen, from which the arcade starts again', 
   await player.start();
 });
 
+test('holding enter on exit does not start the arcade again', async ({ page }) => {
+  const player = await Player.open(page);
+  await player.start();
+  await player.press('ArrowUp');
+  await player.takeSpeech();
+
+  await page.keyboard.down('Enter');
+  await player.wait(0.05);
+  await page.keyboard.down('Enter');
+
+  await player.expectSpeech(['Sound Arcade closed. Press Enter to start again.']);
+  await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
+});
+
+test('a failed start is reported and can be retried', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { AudioContext } = window;
+    // Fails the first time only.
+    window.AudioContext = class {
+      public constructor() {
+        window.AudioContext = AudioContext;
+        throw new Error('No audio device');
+      }
+    } as unknown as typeof AudioContext;
+  });
+  const player = await Player.open(page);
+
+  await player.pressStart();
+  await expect(page.getByRole('alert')).toContainText('could not start');
+
+  await player.start();
+  await expect(page.getByRole('alert')).toBeHidden();
+});
+
+test('the start button describes how to play', async ({ page }) => {
+  await Player.open(page);
+
+  await expect(page.getByRole('button', { name: 'Start' })).toHaveAccessibleDescription(/arrow keys.*Speech Output/);
+});
+
 test('settings are announced and survive a reload', async ({ page }) => {
   const player = await Player.open(page);
   await player.start();
@@ -72,9 +112,11 @@ test.describe('screen reader output', () => {
     await player.wait(0.1);
     await expect(interrupting.locator('p').last()).toHaveText('Sound Arcade. Play');
 
-    await player.press('Enter', 'Enter');
+    await player.press('Enter');
     await player.wait(0.1);
     await expect(interrupting.locator('p').last()).toHaveText('Select a Game. RiverRun');
+    await player.press('Enter');
+    await player.wait(0.1);
     await expect(queued.locator('p')).toHaveText('Run started');
     await player.expectSpeech([]);
   });
@@ -82,6 +124,7 @@ test.describe('screen reader output', () => {
   test('takes over when the browser has no working voice', async ({ page }) => {
     // Headless Chromium has no voices, so the unmodified speech synthesis fails for real.
     await page.goto('/');
+    await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
     await page.keyboard.press('Enter');
 
     await expect(page.locator('[aria-live] p').first()).toContainText('Play');
@@ -96,7 +139,7 @@ test.describe('screen reader output', () => {
     await player.takeSpeech();
 
     await page.reload();
-    await page.keyboard.press('Enter');
+    await player.pressStart();
     await player.wait(0.1);
 
     await expect(page.locator('[aria-live=assertive] p')).toHaveText('Sound Arcade. Play');

@@ -19,7 +19,7 @@ export interface OpenOptions {
 }
 
 interface Recording {
-  speech: string[];
+  speech: { readonly text: string; readonly queuedAt: number }[];
   sounds: HeardSound[];
 }
 
@@ -51,9 +51,14 @@ export class Player {
 
   /** Presses the focused Start button and waits for the main menu. */
   public async start(): Promise<void> {
+    await this.pressStart();
+    await this.expectSpeech(['Sound Arcade', 'Play']);
+  }
+
+  /** Presses Start once the page has loaded and focused it. */
+  public async pressStart(): Promise<void> {
     await expect(this.page.getByRole('button', { name: 'Start' })).toBeFocused();
     await this.page.keyboard.press('Enter');
-    await this.expectSpeech(['Sound Arcade', 'Play']);
   }
 
   /** Starts the arcade and a run. */
@@ -76,7 +81,7 @@ export class Player {
     await this.page.clock.runFor(seconds * 1000);
   }
 
-  /** Asserts exactly what the game voice said since the last check. */
+  /** Asserts exactly what the game voice said since the last check, without speech cut off before it was heard. */
   public async expectSpeech(expected: string[]): Promise<void> {
     await this.wait(0.05);
     expect(await this.takeSpeech()).toEqual(expected);
@@ -84,7 +89,7 @@ export class Player {
 
   /** Returns what the game voice said since the last check. */
   public async takeSpeech(): Promise<string[]> {
-    return this.page.evaluate(() => window.recording.speech.splice(0));
+    return this.page.evaluate(() => window.recording.speech.splice(0).map((speech) => speech.text));
   }
 
   /** Returns the sounds played since the last check. */
@@ -110,7 +115,11 @@ function recordAudio(random: number): void {
 
   // Headless browsers have no voices, so only the requests are recorded.
   window.speechSynthesis.speak = (utterance) => {
-    recording.speech.push(utterance.text);
+    recording.speech.push({ text: utterance.text, queuedAt: performance.now() });
+  };
+  window.speechSynthesis.cancel = () => {
+    // Speech cancelled in the same moment it was queued is never heard.
+    recording.speech = recording.speech.filter((speech) => speech.queuedAt < performance.now());
   };
 
   const connections = new Map<AudioNode, AudioNode[]>();
