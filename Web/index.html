@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Audio-first arcade games for blind and sighted players." />
+    <link rel="icon" href="data:," />
+    <title>Sound Arcade</title>
+  </head>
+  <body>
+    <main id="start-screen">
+      <h1>Sound Arcade</h1>
+      <div id="instructions">
+        <p>Arcade games you play by ear. Headphones are recommended.</p>
+        <p>Use the arrow keys to move and choose, Enter to select, and Escape to go back or pause.</p>
+        <p>
+          The game speaks with its own voice. To use your screen reader instead, open Settings and change Speech Output.
+        </p>
+      </div>
+      <!-- Enabled and focused once the game has loaded. -->
+      <button id="start-button" type="button" aria-describedby="instructions" disabled>Start</button>
+      <p id="start-error" role="alert"></p>
+      <noscript><p>Sound Arcade needs JavaScript. Turn it on and reload the page.</p></noscript>
+    </main>
+
+    <div id="game" role="application" aria-label="Sound Arcade" tabindex="0" hidden>
+      <canvas id="scene-canvas" aria-hidden="true"></canvas>
+      <canvas id="overlay-canvas" aria-hidden="true"></canvas>
+    </div>
+
+    <div id="polite-speech" class="visually-hidden" aria-live="polite"></div>
+    <div id="assertive-speech" class="visually-hidden" aria-live="assertive"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

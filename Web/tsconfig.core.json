@@ -1,0 +1,6 @@
+{
+  // Checks the platform-independent layers without DOM or Node types, so direct browser access fails to compile.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022"], "types": [] },
+  "include": ["types", "src/abstractions", "src/domain", "src/games"]
+}
