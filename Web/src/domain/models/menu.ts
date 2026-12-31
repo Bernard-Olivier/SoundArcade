@@ -30,6 +30,11 @@ export class Menu {
   /** Selects the first item, announcing the menu title and the item. */
   public selectFirstItem(): void {
     this.selectedIndex = 0;
+    this.announce();
+  }
+
+  /** Announces the menu title and the selected item. */
+  public announce(): void {
     this.tts.stop();
     this.tts.speakAsync(this.title);
     this.tts.speakAsync(this.selectedItem.spokenText);
@@ -37,12 +42,13 @@ export class Menu {
 
   /** Handles navigation and presses for one frame. */
   public update(): void {
-    if (this.input.inputPressed(Input.Up)) {
-      this.moveSelection(-1);
-    }
+    const movedUp = this.input.inputPressed(Input.Up);
+    const movedDown = this.input.inputPressed(Input.Down);
 
-    if (this.input.inputPressed(Input.Down)) {
-      this.moveSelection(1);
+    if (movedUp || movedDown) {
+      this.selectedIndex = wrapIndex(this.selectedIndex + Number(movedDown) - Number(movedUp), this.items.length);
+      this.tts.stop();
+      this.tts.speakAsync(this.selectedItem.spokenText);
     }
 
     if (this.input.inputPressed(Input.Enter)) {
@@ -76,11 +82,5 @@ export class Menu {
     }
 
     return item;
-  }
-
-  private moveSelection(offset: number): void {
-    this.selectedIndex = wrapIndex(this.selectedIndex + offset, this.items.length);
-    this.tts.stop();
-    this.tts.speakAsync(this.selectedItem.spokenText);
   }
 }

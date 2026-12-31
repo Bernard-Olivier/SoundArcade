@@ -3,6 +3,8 @@ import { SpeechOutput, type ITts } from '../../../src/abstractions/tts';
 /** Records speech, keeping what is still queued after the last stop. */
 export class MockTts implements ITts {
   public spoken: string[] = [];
+  /** Everything ever spoken, regardless of stops. */
+  public readonly history: string[] = [];
   public volume = 1;
   public output = SpeechOutput.GameVoice;
 
@@ -12,6 +14,7 @@ export class MockTts implements ITts {
 
   public speakAsync(text: string): void {
     this.spoken.push(text);
+    this.history.push(text);
   }
 
   public stop(): void {

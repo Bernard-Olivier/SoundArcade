@@ -18,6 +18,9 @@ export interface IScene {
   /** Called when the player leaves the app, for example by switching tabs, while the scene is active. */
   onSuspend(): void;
 
+  /** Called when the player returns after {@link onSuspend}; announces where they are. */
+  onResume(): void;
+
   /** Advances the scene by one frame. */
   update(deltaTimeSeconds: number): void;
 

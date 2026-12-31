@@ -20,6 +20,10 @@ class FakeScene implements IScene {
     this.calls.push(`${this.name} suspend`);
   }
 
+  public onResume(): void {
+    this.calls.push(`${this.name} resume`);
+  }
+
   public update(): void {
     this.calls.push(`${this.name} update`);
   }
@@ -84,18 +88,20 @@ describe('SceneManager', () => {
     expect(calls).toEqual(['main-menu enter', 'main-menu exit']);
   });
 
-  it('dispatches update, render and suspend to the active scene only', () => {
+  it('dispatches update, render, suspend and resume to the active scene only', () => {
     const { manager, calls } = createManager();
     manager.update(0.016);
     manager.render();
     manager.suspend();
+    manager.resume();
     expect(calls).toEqual([]);
 
     manager.changeScene(SceneType.Run);
     manager.update(0.016);
     manager.render();
     manager.suspend();
+    manager.resume();
 
-    expect(calls).toEqual(['run enter', 'run update', 'run render', 'run suspend']);
+    expect(calls).toEqual(['run enter', 'run update', 'run render', 'run suspend', 'run resume']);
   });
 });

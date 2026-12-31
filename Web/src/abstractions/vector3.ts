@@ -1,4 +1,7 @@
-/** Immutable 3D world position or extent. */
+/**
+ * Immutable 3D world position or extent.
+ * Players face +Z with +Y up, which puts +X on their LEFT and -X on their right.
+ */
 export class Vector3 {
   public static readonly zero: Vector3 = new Vector3(0, 0, 0);
 

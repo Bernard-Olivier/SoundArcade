@@ -41,7 +41,8 @@ Two implementations live side by side: the C# desktop app (`Source/`) and the Ty
 - Layer folders mirror the C# projects: `abstractions`, `domain`, `games/{game}`, `infrastructure`, `application`. ESLint enforces that dependencies point inward only.
 - Files are kebab-case and named after their main export; types keep the names used in the C# code (e.g. `IAudio`) so the two codebases stay easy to compare.
 - Provide concise JSDoc comments on exported types and public members, except where a member only implements a documented interface.
-- No runtime dependencies without prior agreement; the web app is a static site.
+- The web app is a static site. Three.js (3D rendering) is the only runtime dependency; do not add others without prior agreement.
+- `abstractions`, `domain` and `games` are type-checked without DOM types; anything that needs the browser or Three.js belongs in `infrastructure` or `application`.
 - Unit test all `domain` and `games` logic with Vitest.
 
 ## Verifying Web Changes

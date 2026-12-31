@@ -5,6 +5,7 @@ export class MockRenderer implements IRenderer {
   public readonly screenTexts: string[] = [];
 
   public clear(): void {}
+  public present(): void {}
   public drawBox(): void {}
   public drawSphere(): void {}
   public drawLine(): void {}

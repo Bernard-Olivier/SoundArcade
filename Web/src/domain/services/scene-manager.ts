@@ -59,4 +59,9 @@ export class SceneManager {
   public suspend(): void {
     this.activeScene?.onSuspend();
   }
+
+  /** Tells the active scene that the player has returned to the app. */
+  public resume(): void {
+    this.activeScene?.onResume();
+  }
 }

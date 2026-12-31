@@ -12,14 +12,18 @@ function layer(layer, forbidden) {
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: forbidden.map((name) => `**/${name}/**`), message: `${layer} must not depend on this layer.` }] },
+        { patterns: [{ group: forbidden.map((name) => `**/${name}`), message: `${layer} must not depend on this layer.` }] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression', message: 'Use static imports, so layer rules can be checked.' },
       ],
     },
   };
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'types', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   {
     files: ['**/*.ts'],

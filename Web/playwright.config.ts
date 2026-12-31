@@ -18,5 +18,7 @@ export default defineConfig({
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: false,
+    // Lets Vite release its preview lock, so back-to-back runs do not collide.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 5000 },
   },
 });

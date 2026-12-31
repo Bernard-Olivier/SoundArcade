@@ -72,6 +72,45 @@ describe('Menu', () => {
     }
   });
 
+  it('announces once when up and down arrive in the same frame', () => {
+    const { menu, input, tts } = createMenu();
+
+    input.press(Input.Up);
+    input.press(Input.Down);
+    menu.update();
+
+    expect(tts.history).toEqual(['First']);
+  });
+
+  it('repeats the current item without moving, and resets on selecting the first', () => {
+    const { menu, input, tts } = createMenu();
+    input.press(Input.Down);
+    menu.update();
+
+    menu.announce();
+    expect(tts.spoken).toEqual([MENU_TITLE, 'Second']);
+
+    menu.selectFirstItem();
+    expect(tts.spoken).toEqual([MENU_TITLE, 'First']);
+  });
+
+  it('announces the current value of a control on focus', () => {
+    const input = new MockInput();
+    const tts = new MockTts();
+    const theme = new Theme();
+    const control = new ControlItem(theme, 'Level', [{ value: 1, label: 'Low' }], 1, vi.fn());
+    const menu = new Menu(input, tts, new MockRenderer(), theme, MENU_TITLE, [control, new MenuItem(theme, 'Back', vi.fn())]);
+
+    menu.selectFirstItem();
+    expect(tts.lastSpokenText).toBe('Level, Low');
+
+    for (const expected of ['Back', 'Level, Low']) {
+      input.press(Input.Down);
+      menu.update();
+      expect(tts.lastSpokenText).toBe(expected);
+    }
+  });
+
   it('draws the title and every item', () => {
     const { menu, renderer } = createMenu();
 

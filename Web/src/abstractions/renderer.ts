@@ -3,8 +3,11 @@ import type { Vector3 } from './vector3';
 
 /** Primitive drawing operations. Visuals are supplementary and never load-bearing. */
 export interface IRenderer {
-  /** Clears the frame background. */
+  /** Starts a new frame with a background color, discarding everything drawn before. */
   clear(color: Color): void;
+
+  /** Shows everything drawn since {@link clear}. */
+  present(): void;
 
   /** Draws a world-space box. */
   drawBox(center: Vector3, size: Vector3, color: Color): void;
