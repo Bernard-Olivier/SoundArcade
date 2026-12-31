@@ -45,5 +45,7 @@ export default tseslint.config(
   layer('abstractions', ['domain', 'games', 'infrastructure', 'application']),
   layer('domain', ['games', 'infrastructure', 'application']),
   layer('games', ['infrastructure', 'application']),
+  // The composition root, src/main.ts, is the only place that connects the application to its infrastructure.
+  layer('application', ['infrastructure']),
   layer('infrastructure', ['domain', 'games', 'application']),
 );

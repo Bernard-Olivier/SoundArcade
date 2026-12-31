@@ -37,7 +37,7 @@ startButton.addEventListener('click', () => {
 });
 startButton.addEventListener('keydown', (event) => {
   // Still holding Enter from choosing Exit must not start the arcade again.
-  if (event.repeat) {
+  if (event.repeat && event.key === 'Enter') {
     event.preventDefault();
   }
 });
@@ -63,20 +63,20 @@ function createShell(): ArcadeShell {
     findElement('polite-speech', HTMLElement),
     findElement('assertive-speech', HTMLElement),
   );
+  // Text the game voice fails to speak still reaches the player. The voice is tried again next time.
   const gameVoice =
     'speechSynthesis' in window
       ? new GameVoice(window.speechSynthesis, (text) => {
-          tts.handleGameVoiceFailure(text);
+          screenReader.speak(text);
         })
       : undefined;
-  const tts = new SwitchableTts(gameVoice, screenReader);
   const createdShell = new ArcadeShell(
     {
       audio: new WebAudio(audioContext),
       input: new KeyboardInput(gameElement),
       renderer: new ThreeRenderer(findElement('scene-canvas', HTMLCanvasElement), overlay),
       settingsStore: new LocalStorageSettingsStore(),
-      tts,
+      tts: new SwitchableTts(gameVoice, screenReader),
     },
     new AnimationFrameLoop(),
     [new RiverRunGame()],
@@ -96,7 +96,7 @@ function createShell(): ArcadeShell {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       createdShell.suspend();
-    } else if (document.activeElement === gameElement) {
+    } else if (document.hasFocus() && document.activeElement === gameElement) {
       returnToGame();
     }
   });

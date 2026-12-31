@@ -113,7 +113,7 @@ function recordAudio(random: number): void {
   window.recording = recording;
   Math.random = () => random;
 
-  // Headless browsers have no voices, so only the requests are recorded.
+  // Available voices differ between machines, so only the requests are recorded.
   window.speechSynthesis.speak = (utterance) => {
     recording.speech.push({ text: utterance.text, queuedAt: performance.now() });
   };

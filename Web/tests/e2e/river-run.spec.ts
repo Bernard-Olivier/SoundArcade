@@ -89,6 +89,17 @@ test('hiding the page without moving focus also pauses the run', async ({ page }
 
   await setHidden(true);
   await player.expectSpeech(['Pause Menu', 'Resume']);
+
+  // Uncovered while another window still has focus: the player is not back yet.
+  await page.evaluate(() => {
+    document.hasFocus = () => false;
+  });
+  await setHidden(false);
+  await player.expectSpeech([]);
+
+  await page.evaluate(() => {
+    document.hasFocus = () => true;
+  });
   await setHidden(false);
   await player.expectSpeech(['Pause Menu', 'Resume']);
 });

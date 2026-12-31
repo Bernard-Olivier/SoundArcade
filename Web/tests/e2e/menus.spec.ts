@@ -121,15 +121,25 @@ test.describe('screen reader output', () => {
     await player.expectSpeech([]);
   });
 
-  test('takes over when the browser has no working voice', async ({ page }) => {
-    // Headless Chromium has no voices, so the unmodified speech synthesis fails for real.
-    await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
-    await page.keyboard.press('Enter');
+  test('delivers only the text the game voice fails to speak', async ({ page }) => {
+    const player = await Player.open(page);
+    const announcements = page.locator('[aria-live] p');
+    await player.start();
+    await page.evaluate(() => {
+      const speak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+      window.speechSynthesis.speak = (utterance) => {
+        window.speechSynthesis.speak = speak;
+        utterance.dispatchEvent(new SpeechSynthesisErrorEvent('error', { utterance, error: 'synthesis-failed' }));
+      };
+    });
 
-    await expect(page.locator('[aria-live] p').first()).toContainText('Play');
-    await page.keyboard.press('ArrowDown');
-    await expect(page.locator('[aria-live] p').last()).toHaveText('Settings');
+    await player.press('ArrowDown');
+    await player.wait(0.1);
+    await expect(announcements).toHaveText('Settings');
+    await player.expectSpeech([]);
+
+    await player.press('ArrowDown');
+    await player.expectSpeech(['Exit']);
   });
 
   test('is remembered after a reload', async ({ page }) => {

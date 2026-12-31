@@ -36,18 +36,6 @@ describe('SwitchableTts', () => {
     expect(screenReader.stop).toHaveBeenCalledOnce();
   });
 
-  it('moves to the screen reader for good once the game voice fails', () => {
-    const gameVoice = createChannel();
-    const screenReader = createChannel();
-    const tts = new SwitchableTts(gameVoice, screenReader);
-
-    tts.handleGameVoiceFailure('one');
-    tts.speakAsync('two');
-
-    expect(screenReader.speak.mock.calls).toEqual([['one'], ['two']]);
-    expect(gameVoice.speak).not.toHaveBeenCalled();
-  });
-
   it('falls back to the screen reader when the browser has no voice', () => {
     const screenReader = createChannel();
 
