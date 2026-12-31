@@ -6,6 +6,7 @@ const isCi = Boolean(process.env['CI']);
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  fullyParallel: true,
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
   reporter: 'list',

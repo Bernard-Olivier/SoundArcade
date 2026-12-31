@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Input } from '../../../src/abstractions/input';
-import { SceneType } from '../../../src/domain/models/scene';
+import { SceneType, type IScene } from '../../../src/domain/models/scene';
 import { SceneManager } from '../../../src/domain/services/scene-manager';
 import { Theme } from '../../../src/domain/theme';
 import { RiverRunScene } from '../../../src/games/river-run/river-run-scene';
@@ -13,6 +13,15 @@ import { seededRandom } from '../mocks/seeded-random';
 
 const FRAME = 0.1;
 
+class IdleScene implements IScene {
+  public onEnter(): void {}
+  public onExit(): void {}
+  public onSuspend(): void {}
+  public onResume(): void {}
+  public update(): void {}
+  public render(): void {}
+}
+
 function enterScene() {
   const audio = new MockAudio();
   const input = new MockInput();
@@ -24,10 +33,10 @@ function enterScene() {
   sceneManager.setSceneFactory({
     createScene: (sceneType) => {
       requestedScenes.push(sceneType);
-      return scene;
+      return sceneType === SceneType.Run ? scene : new IdleScene();
     },
   });
-  scene.onEnter();
+  sceneManager.changeScene(SceneType.Run);
 
   /** Runs one frame with some inputs pressed. */
   const frame = (...pressed: Input[]) => {
@@ -70,14 +79,18 @@ describe('RiverRunScene', () => {
     expect(tts.lastSpokenText).toBe('Resumed');
   });
 
-  it('leaves for the main menu from the pause menu', () => {
-    const { frame, requestedScenes } = enterScene();
+  it('leaves for the main menu from the pause menu, silencing the river and resetting the camera', () => {
+    const { audio, frame, renderer, requestedScenes, scene } = enterScene();
+    scene.render();
+    expect(renderer.isCameraReset).toBe(false);
 
     frame(Input.Back);
     frame(Input.Down);
     frame(Input.Enter);
 
-    expect(requestedScenes).toEqual([SceneType.MainMenu]);
+    expect(requestedScenes).toEqual([SceneType.Run, SceneType.MainMenu]);
+    expect(audio.stoppedSoundIds).toContain(SoundId.RiverNoise);
+    expect(renderer.isCameraReset).toBe(true);
   });
 
   it('pauses when the player leaves the app and announces where they are on return', () => {
@@ -110,8 +123,9 @@ describe('RiverRunScene', () => {
     }
 
     expect(tts.lastSpokenText).toMatch(/^Game over\. Final score \d+$/);
+    tts.stop();
     scene.onResume();
-    expect(tts.lastSpokenText).toMatch(/^Game over/);
+    expect(tts.spoken).toEqual([expect.stringMatching(/^Game over/)]);
 
     frame(Input.Enter);
     expect(tts.lastSpokenText).toBe('Run started');

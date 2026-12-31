@@ -138,6 +138,26 @@ describe('RiverRunSession lifecycle', () => {
     expect([session.lives, session.score, session.player.position.z]).toEqual([1, 0, 0]);
   });
 
+  it('leaves nothing behind from the previous run after a restart', () => {
+    const session = startSession({ startingLives: 1, scoringPerSecond: 10, scoreAnnouncementStep: 10 });
+    session.queueObstacle(LaneX.Left, 90);
+    session.queuePickup(LaneX.Left, 90);
+    // Plays on past several spawns and milestones until something is hit.
+    while (session.state === SessionState.Playing) {
+      session.update(0.1);
+    }
+
+    session.handleCommand(RunCommand.Restart);
+    expect([session.obstacles, session.pickups]).toEqual([[], []]);
+
+    const events = session.update(1);
+    const [spawned] = [...session.obstacles, ...session.pickups];
+    expect(spawned?.position.z).toBeGreaterThan(DEFAULT_SETTINGS.spawnZ);
+    expect(spawned?.position.z).toBeLessThan(DEFAULT_SETTINGS.spawnZ + DEFAULT_SETTINGS.spawnDistanceMax);
+    expect(events).toContainEqual(speak('Score 10'));
+    expect(findSound(events, SoundId.RiverNoise)).toBeDefined();
+  });
+
   it('ignores restart while playing', () => {
     const session = startSession();
     session.update(1);

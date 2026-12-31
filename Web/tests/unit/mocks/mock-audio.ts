@@ -7,6 +7,7 @@ export interface Playback {
   readonly position: Vector3 | undefined;
   readonly listenerPosition: Vector3;
   readonly volume: number;
+  readonly pitch: number;
 }
 
 /** Records audio requests. */
@@ -25,12 +26,12 @@ export class MockAudio implements IAudio {
     this.registeredSoundIds.add(soundId);
   }
 
-  public playSound(soundId: string, volume: number): void {
-    this.playbacks.push({ soundId, position: undefined, listenerPosition: this.listenerPosition, volume });
+  public playSound(soundId: string, volume: number, pitch = 1): void {
+    this.playbacks.push({ soundId, position: undefined, listenerPosition: this.listenerPosition, volume, pitch });
   }
 
-  public playSoundAt(soundId: string, position: Vector3, volume: number): void {
-    this.playbacks.push({ soundId, position, listenerPosition: this.listenerPosition, volume });
+  public playSoundAt(soundId: string, position: Vector3, volume: number, pitch = 1): void {
+    this.playbacks.push({ soundId, position, listenerPosition: this.listenerPosition, volume, pitch });
   }
 
   public stopSound(soundId: string): void {
